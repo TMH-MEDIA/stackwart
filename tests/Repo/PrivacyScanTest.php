@@ -68,7 +68,7 @@ final class PrivacyScanTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
         $files = [];
-        foreach (['README.md', 'SECURITY.md', 'NOTICE', 'composer.json', 'Dockerfile', 'docker-compose.example.yml', 'config.example.yaml',
+        foreach (['README.md', 'REFERENCE.md', 'SECURITY.md', 'NOTICE', 'composer.json', 'Dockerfile', 'docker-compose.example.yml', 'config.example.yaml',
             'secrets.env.example', '.gitignore', '.dockerignore', '.gitattributes', 'config/README.md'] as $name) {
             if (is_file($root . '/' . $name)) {
                 $files[] = $root . '/' . $name;

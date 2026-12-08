@@ -14,7 +14,7 @@ use App\Version\VersionUpdate;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The report is read by programs too: the shape is a contract (README, "Diagnostic report").
+ * The report is read by programs too: the shape is a contract (REFERENCE.md, "Diagnostic report").
  */
 final class DiagnosticSchemaTest extends TestCase
 {

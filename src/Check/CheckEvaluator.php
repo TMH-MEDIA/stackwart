@@ -186,7 +186,7 @@ final class CheckEvaluator
                 $isTls
                     ? 'Das ist das bekannte Problem mancher Docker-Desktop-Versionen ("tls: bad record MAC"): größere Downloads brechen ab. Dadurch scheitert auch der erste Build des Tools und das Laden größerer Images.'
                     : 'Ein Stück Daten (wenige MB) konnte nicht sicher aus einer Registry geladen werden. Größere Updates werden dann ebenfalls scheitern.',
-                'Siehe README, Abschnitt "Troubleshooting": den Befehl wiederholen, die Basis-Images einzeln mit "docker pull" laden, Docker Desktop aktualisieren oder neu starten, VPN/Webfilter pausieren.',
+                'Siehe README, Abschnitt "Wenn etwas nicht klappt":den Befehl wiederholen, die Basis-Images einzeln mit "docker pull" laden, Docker Desktop aktualisieren oder neu starten, VPN/Webfilter pausieren.',
             );
         }
 

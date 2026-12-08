@@ -20,7 +20,7 @@ use App\Status\ContainerStatus;
  * many of them), so its shape is a contract: "schema" names and versions it, the
  * sections have fixed keys and are present even when empty (null / []), and
  * every free text went through the Redactor. A change of the shape that could
- * break a reader raises the number in SCHEMA (see README, "Diagnostic report").
+ * break a reader raises the number in SCHEMA (see REFERENCE.md, "Diagnostic report").
  */
 final class DiagnosticReport
 {

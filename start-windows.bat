@@ -4,6 +4,8 @@ rem Safe to run again: it makes sure the tool is up to date and running. Opening
 rem dashboard later needs no script: use the desktop shortcut or stackwart-oeffnen.url.
 setlocal
 cd /d "%~dp0"
+rem the port: variable, .env (Compose reads it from there too) or the default
+if not defined UT_PORT if exist .env for /f "usebackq tokens=1,* delims==" %%A in (".env") do if "%%A"=="UT_PORT" set "UT_PORT=%%B"
 if not defined UT_PORT set UT_PORT=8099
 
 echo.
