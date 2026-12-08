@@ -19,66 +19,56 @@ final class DockerDesktopCheckerTest extends TestCase
 
     public function testPicksTheUpdateFeedForTheHostFromTheVmKernel(): void
     {
-        self::assertSame('https://desktop.docker.com/win/main/amd64/appcast.xml', DockerDesktopChecker::feedUrlFor('6.6.87.2-microsoft-standard-WSL2', 'amd64'));
-        self::assertSame('https://desktop.docker.com/win/main/arm64/appcast.xml', DockerDesktopChecker::feedUrlFor('6.6.87.2-microsoft-standard-WSL2', 'arm64'));
-        self::assertSame('https://desktop.docker.com/mac/main/arm64/appcast.xml', DockerDesktopChecker::feedUrlFor('6.10.14-linuxkit', 'aarch64'));
+        self::assertSame('https://desktop.docker.com/win/main/amd64/appcast.json', DockerDesktopChecker::feedUrlFor('6.6.87.2-microsoft-standard-WSL2', 'amd64'));
+        self::assertSame('https://desktop.docker.com/win/main/arm64/appcast.json', DockerDesktopChecker::feedUrlFor('6.6.87.2-microsoft-standard-WSL2', 'arm64'));
+        self::assertSame('https://desktop.docker.com/mac/main/arm64/appcast.json', DockerDesktopChecker::feedUrlFor('6.10.14-linuxkit', 'aarch64'));
         self::assertNull(DockerDesktopChecker::feedUrlFor('6.8.0-generic', 'amd64'), 'a bare Linux engine has no Docker Desktop feed');
     }
 
-    public function testReadsTheNewestEntryOfTheSparkleFeed(): void
+    public function testTakesTheHighestReleaseOfTheFeedWhateverItsPosition(): void
     {
-        $xml = <<<XML
-        <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel>
-          <title>Docker for Win</title>
-          <item>
-            <title>Version 4.94.0 (241994)</title>
-            <pubDate>2026-10-05T08:17:05Z</pubDate>
-            <enclosure url="https://example/Installer.exe" sparkle:shortVersionString="4.94.0"/>
-          </item>
-          <item>
-            <title>Version 4.93.1 (240000)</title>
-            <pubDate>2026-09-20T08:00:00Z</pubDate>
-          </item>
-        </channel></rss>
-        XML;
+        $feed = DockerDesktopChecker::parseFeed($this->feed(
+            ['AppVersion' => '4.101.0', 'BuildNumber' => '247714', 'Date' => '2026-11-30T14:13:22Z', 'Visibility' => '100'],
+            ['AppVersion' => '4.102.0', 'BuildNumber' => '247973', 'Date' => '2026-12-07T10:54:06Z', 'Visibility' => '99'],
+            ['AppVersion' => '4.103.0', 'Visibility' => '0'],
+        ));
 
-        // "https://example/..." is not Docker's own host, so no download link is taken from it
-        self::assertSame(['version' => '4.94.0', 'build' => '241994', 'date' => '2026-10-05', 'url' => null, 'bytes' => null], DockerDesktopChecker::parseFeed($xml));
+        self::assertSame(['version' => '4.102.0', 'build' => '247973', 'date' => '2026-12-07', 'url' => null, 'bytes' => null], $feed);
     }
 
-    public function testTakesTheFullInstallerFromTheFeedNotADeltaUpdater(): void
+    public function testTakesTheInstallerNotThePackageForAdministrators(): void
     {
-        $xml = <<<XML
-        <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel>
-          <item>
-            <title>Version 4.97.0 (244584)</title>
-            <pubDate>2026-10-26T10:52:53Z</pubDate>
-            <enclosure url="https://desktop.docker.com/win/main/amd64/244584/Docker Desktop Installer.exe" sparkle:version="244584" length="620496816" type="application/octet-stream"></enclosure>
-            <sparkle:deltas>
-              <enclosure url="https://desktop.docker.com/win/main/amd64/244584/Docker Desktop Updater-244472.exe" length="45614512"></enclosure>
-            </sparkle:deltas>
-          </item>
-        </channel></rss>
-        XML;
+        $feed = DockerDesktopChecker::parseFeed($this->feed(['AppVersion' => '4.102.0', 'Artifacts' => [
+            ['Type' => 'msi', 'URL' => 'https://desktop.docker.com/win/main/amd64/247973/DockerDesktop.msi', 'Length' => '9'],
+            ['Type' => 'exe', 'URL' => 'https://desktop.docker.com/win/main/amd64/247973/Docker Desktop Installer.exe', 'Length' => '603889584'],
+        ]]));
 
-        $feed = DockerDesktopChecker::parseFeed($xml);
-
-        self::assertSame('https://desktop.docker.com/win/main/amd64/244584/Docker%20Desktop%20Installer.exe', $feed['url']);
-        self::assertSame(620496816, $feed['bytes']);
+        self::assertSame('https://desktop.docker.com/win/main/amd64/247973/Docker%20Desktop%20Installer.exe', $feed['url']);
+        self::assertSame(603889584, $feed['bytes']);
     }
 
     public function testNeverOffersADownloadFromAnotherHost(): void
     {
-        $xml = '<item><title>Version 4.97.0 (1)</title><enclosure url="https://evil.example/x.exe" length="5"></enclosure></item>';
+        $feed = DockerDesktopChecker::parseFeed($this->feed(['AppVersion' => '4.97.0', 'Artifacts' => [['Type' => 'exe', 'URL' => 'https://evil.example/x.exe', 'Length' => '5']]]));
 
-        self::assertNull(DockerDesktopChecker::parseFeed($xml)['url']);
+        self::assertNull($feed['url']);
+        self::assertNull($feed['bytes']);
     }
 
     public function testRejectsAFeedWithoutAUsableEntry(): void
     {
-        self::assertNull(DockerDesktopChecker::parseFeed('<rss><channel></channel></rss>'));
-        self::assertNull(DockerDesktopChecker::parseFeed('<item><title>Release notes</title></item>'));
+        self::assertNull(DockerDesktopChecker::parseFeed('{"Items":[]}'));
+        self::assertNull(DockerDesktopChecker::parseFeed($this->feed(['AppVersion' => 'soon'])));
+        self::assertNull(DockerDesktopChecker::parseFeed('<rss></rss>'));
         self::assertNull(DockerDesktopChecker::parseFeed(''));
+    }
+
+    /**
+     * @param array<string, mixed> ...$items
+     */
+    private function feed(array ...$items): string
+    {
+        return json_encode(['Version' => '1.0', 'Items' => $items], JSON_THROW_ON_ERROR);
     }
 
     public function testChecksTheRealInstallationAgainstDockersFeed(): void

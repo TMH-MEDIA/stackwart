@@ -10,7 +10,7 @@ namespace App\SelfUpdate;
  */
 final class ToolVersion
 {
-    public const CURRENT = '0.1.1';
+    public const CURRENT = '0.1.2';
 
     public static function isNewer(?string $version): bool
     {
