@@ -9,7 +9,7 @@ whole machine. Treat the dashboard like an administrator account:
   remotely only over a VPN or a reverse proxy that adds HTTPS and its own login;
 - set a strong dashboard password on the first visit;
 - keep API keys in `secrets.env` or the container environment, never in the web UI;
-- back up the `stackwart-config` volume (it holds your configuration and keys).
+- back up the `config/` folder next to the compose file (it holds your configuration and keys).
 
 ## Reporting a vulnerability
 
