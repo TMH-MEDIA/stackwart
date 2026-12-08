@@ -1,0 +1,15 @@
+# Optional add-on: lets Stackwart see (and change) the files of YOUR compose setup, so it can apply
+# updates of compose-managed services (n8n, Open WebUI, ...) itself.
+#
+# Windows: double-click stack-einbinden.bat (it asks for the folder, writes .env and restarts the tool).
+# By hand:  put  UT_STACK=/path/to/your/compose/folder  into the file .env next to this one, then
+#   docker compose -f docker-compose.example.yml -f docker-compose.stack.yml up -d --build
+#
+# The folder must be writable for the tool - see README.md, "Updating compose-managed services".
+services:
+  dashboard:
+    volumes:
+      - ${UT_STACK:?set UT_STACK in .env}:/stack
+  scheduler:
+    volumes:
+      - ${UT_STACK:?set UT_STACK in .env}:/stack

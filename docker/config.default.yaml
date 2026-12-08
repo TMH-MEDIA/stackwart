@@ -1,0 +1,27 @@
+# Stackwart - default configuration, created on first start.
+# This is YOUR file now. Most of it can also be changed in the dashboard
+# (Expertenansicht -> Einstellungen); what you change there takes precedence.
+
+global:
+  check_interval: "24h"
+  # monitor   - only report that an update exists (nothing downloaded, nothing touched)
+  # pull-only - download the new image, leave the running container alone
+  # restart   - replace the container (never automatic for Compose-managed ones)
+  default_update_policy: monitor
+
+backup:
+  enabled: true
+  # The named Docker volume mounted at /backups (see docker-compose.example.yml)
+  path: "/backups"
+  volume_name: "stackwart-backups"
+  retention_days: 14
+
+# Ollama model updates. Easier: switch it on in the dashboard
+# (Expertenansicht -> Einstellungen -> Ollama-Modelle) - no need to edit this file.
+# host: how THIS container reaches Ollama. Ollama on the same computer (outside
+# this stack) = host.docker.internal (localhost would be this container itself).
+ollama_models:
+  enabled: false
+  host: "http://host.docker.internal:11434"
+  # false (default): the scheduler only checks and reports new model versions; true: it downloads them
+  auto_pull: false

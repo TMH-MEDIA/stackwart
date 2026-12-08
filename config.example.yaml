@@ -1,0 +1,63 @@
+# Copy to config/config.yaml (in Docker this file is created for you on the first start).
+# Almost everything here can also be set in the dashboard, which wins over this file.
+global:
+  check_interval: "24h"
+  # Policy for every container that has no entry of its own under `containers:` below.
+  #   monitor   - only report that an update exists (nothing downloaded, nothing touched)
+  #   pull-only - download the new image, leave the running container alone
+  #   restart   - replace the container (still never automatic for Compose-managed ones)
+  # "monitor" is the cautious choice for a stack that is managed elsewhere.
+  default_update_policy: monitor
+  notify:
+    - type: ntfy
+      url: "https://ntfy.sh/DEINE-TOPIC-HIER"
+      token: "${NTFY_TOKEN}"
+
+backup:
+  enabled: true
+  path: "/backups"
+  # Named Docker volume mounted at `path` above (e.g. `-v stackwart-backups:/backups`
+  # when running this tool as a container). Must be a named volume, not a host bind path -
+  # the backup module spins up short-lived helper containers over the Docker socket to
+  # snapshot volumes, and those need a destination Docker already knows by name.
+  volume_name: "stackwart-backups"
+  retention_days: 14
+  db_hooks:
+    postgres: true
+    mysql: true
+
+containers:
+  # Override pro Container, per Name oder Label matchbar
+  nightly-batch-job:
+    update_policy: pull-only
+  webapp-frontend:
+    update_policy: restart
+  monitoring-only-service:
+    update_policy: monitor
+
+ollama_models:
+  enabled: true
+  # Where Ollama's own HTTP API is reachable from wherever this tool runs -
+  # e.g. the Ollama container's name on a shared Docker network, or
+  # "http://host.docker.internal:11434" if it's only published on the host
+  # (the default; "localhost" would be the tool's own container).
+  host: "http://host.docker.internal:11434"
+  check_interval: "7d"
+  # Only models that are ALREADY present on the Ollama instance are
+  # re-checked/updated. A listed model that isn't there yet is reported as
+  # "not present" and skipped - unless pull_missing is true, in which case it
+  # is downloaded for real (potentially many GB) the first time it runs.
+  # Check the exact name/tag against `ollama list` before enabling that.
+  pull_missing: false
+  # The scheduler downloads new model versions by itself (true) or only checks and sends a
+  # notification (false, default). Downloading is then a click in the dashboard.
+  auto_pull: false
+  models:
+    - "llama3.1"
+    - "mistral"
+
+# Optional: where the diagnostic page's "Direkt senden" button posts the report (https:// only,
+# http:// for localhost). Empty / missing = no such button. A token goes into secrets.env as
+# DIAGNOSTICS_UPLOAD_TOKEN. Nothing is ever sent without a click.
+# diagnostics:
+#   upload_url: "https://hooks.example.org/webhook/stackwart-diagnostics"

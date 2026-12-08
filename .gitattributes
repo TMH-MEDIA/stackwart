@@ -1,0 +1,11 @@
+# Text files are stored AND checked out with Unix line endings, on every platform:
+# the container reads them as they are (entrypoint script, nginx / php-fpm config,
+# config.default.yaml, secrets.env.example that is copied into config/).
+* text=auto eol=lf
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.jpg binary
+*.png binary
+*.ico binary
+*.bat text eol=crlf
+*.url text eol=crlf

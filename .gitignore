@@ -1,0 +1,19 @@
+/vendor/
+/config.yaml
+/data/
+*.db
+*.db-*
+.env
+.env.local
+composer.phar
+
+# API keys / tokens the tool reads (see secrets.env.example)
+/secrets.env
+
+# the user's own configuration lives in config/ (the folder itself is shipped, its contents are not)
+/config/config.yaml
+/config/secrets.env
+
+# local helpers, never part of the repository
+*.bak
+/docker-compose.local.yml

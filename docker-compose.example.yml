@@ -1,0 +1,79 @@
+# Stackwart: dashboard + scheduler.
+# Updates für Windows-Nutzer mit Docker Desktop und lokaler KI, ohne Linux-Kenntnisse.
+#
+#   docker compose -f docker-compose.example.yml up -d --build
+#   -> open http://localhost:8099 and set a password on the first visit.
+#
+# Where things live:
+#   ./config  (this folder, visible)  config.yaml + secrets.env - YOUR settings and API keys
+#   volume stackwart-data     database (dashboard settings), status, job state
+#   volume stackwart-backups  container backups
+# See README.md, "Where are my settings and data?".
+#
+# A SECOND instance next to an existing one (a test, another stack): two variables
+# change every name and the port, nothing else is needed -
+#   UT_NAME=stackwart-test UT_PORT=8100 UT_CONFIG=./config-test docker compose -f docker-compose.example.yml up -d --build
+# UT_NAME  prefix of the container, image and volume names   (default: stackwart)
+# UT_PORT  port on this computer (127.0.0.1 only)            (default: 8099)
+# UT_CONFIG folder for config.yaml + secrets.env              (default: ./config)
+#          - give a second instance its own folder, e.g. UT_CONFIG=./config-test
+# An installation made under the earlier name "update-tool" keeps its containers and
+# data with UT_NAME=update-tool in .env (start-windows.bat writes that line itself).
+#
+# SECURITY: the tool needs the Docker socket - whoever controls it controls the
+# whole machine. That is why the port is bound to 127.0.0.1 (this computer only)
+# and the dashboard asks for a password. Do not publish the port to the internet;
+# reach it remotely over a VPN or an authenticating reverse proxy with HTTPS.
+
+# The project name follows UT_NAME, not the folder: a copy of this folder with the same
+# name can then never replace the containers of another instance by accident.
+name: ${UT_NAME:-stackwart}
+
+x-stackwart: &stackwart
+  build: .
+  image: ${UT_NAME:-stackwart}:local
+  restart: unless-stopped
+  volumes:
+    - /var/run/docker.sock:/var/run/docker.sock
+    # config.yaml + secrets.env: a normal folder next to this file, created on the
+    # first start (survives restarts, rebuilds and updates; easy to back up).
+    - ${UT_CONFIG:-./config}:/config
+    - data:/data          # database, status, job state
+    - backups:/backups    # container backups (named volume)
+    # OPTIONAL - the folder of YOUR compose setup (with the docker-compose.yml and .env
+    # of the services this tool watches). Needed so the tool can apply updates to
+    # compose-managed services (README: "Updating compose-managed services");
+    # for the pure preview, ":ro" (read-only) is enough:
+    # - /path/to/your/stack:/stack
+  environment:
+    # the name of the backup volume above - the backup helpers have to mount THAT volume
+    - UT_BACKUP_VOLUME=${UT_NAME:-stackwart}-backups
+  # Reach services running on the host (e.g. Ollama, n8n) as host.docker.internal
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  dashboard:
+    <<: *stackwart
+    container_name: ${UT_NAME:-stackwart}-dashboard
+    ports:
+      - "127.0.0.1:${UT_PORT:-8099}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  scheduler:
+    <<: *stackwart
+    container_name: ${UT_NAME:-stackwart}-scheduler
+    command: ["scheduler"]
+
+# Fixed names (not "<project>_data"): switching from `docker run` to
+# compose - or starting compose from another folder - keeps using the same volumes
+# instead of silently creating empty new ones.
+volumes:
+  data:
+    name: ${UT_NAME:-stackwart}-data
+  backups:
+    name: ${UT_NAME:-stackwart}-backups

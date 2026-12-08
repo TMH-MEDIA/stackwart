@@ -1,0 +1,14 @@
+.git
+.gitignore
+vendor
+tests
+data
+config.yaml
+secrets.env
+backups
+*.db
+.phpunit.cache
+
+config/config.yaml
+config/secrets.env
+*.bak
