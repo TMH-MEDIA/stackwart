@@ -33,6 +33,8 @@ final class StatusService
         private readonly ?\Closure $containerFilter = null,
         /** plans how newer versions would get into compose-managed services, stored with every check */
         private readonly ?ComposePlanService $composePlans = null,
+        /** looks whether a newer Stackwart has been released; part of every check */
+        private readonly ?\Closure $checkToolRelease = null,
     ) {
     }
 
@@ -95,6 +97,14 @@ final class StatusService
                 $this->repository->saveDockerDesktop($desktop);
             } catch (\Throwable) {
                 // a failing feed must not throw away the container results
+            }
+        }
+
+        if ($this->checkToolRelease !== null) {
+            try {
+                ($this->checkToolRelease)();
+            } catch (\Throwable) {
+                // GitHub not answering must not throw away the results either
             }
         }
 

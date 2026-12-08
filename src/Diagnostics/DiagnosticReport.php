@@ -24,7 +24,7 @@ use App\Status\ContainerStatus;
  */
 final class DiagnosticReport
 {
-    public const TOOL_VERSION = '0.1.0-beta';
+    public const TOOL_VERSION = \App\SelfUpdate\ToolVersion::CURRENT;
     public const SCHEMA = 'stackwart-diagnostics/2';
 
     /**

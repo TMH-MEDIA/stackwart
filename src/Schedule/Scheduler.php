@@ -34,6 +34,8 @@ final class Scheduler
         /** the registry check (nothing is downloaded) used while automatic downloads are off */
         private readonly ?OllamaModelStatus $ollamaStatus = null,
         private readonly ?OllamaInventory $ollamaInventory = null,
+        /** true while Stackwart replaces itself: an update run started now would be cut off */
+        private readonly ?\Closure $selfUpdating = null,
     ) {
     }
 
@@ -47,6 +49,10 @@ final class Scheduler
     {
         $now = time();
         SchedulerHeartbeat::record($this->db, $now); // sign of life for the system check
+
+        if ($this->selfUpdating !== null && ($this->selfUpdating)()) {
+            return; // the next tick is made by the new version
+        }
 
         try {
             $this->plannedRuns?->tick($now);

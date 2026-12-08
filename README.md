@@ -15,6 +15,7 @@ The dashboard is in **German**; this README is in English. A short German summar
 > danach den Browser), 4. ein Passwort festlegen (mindestens 10 Zeichen), 5. dem
 > Einrichtungs-Assistenten folgen (jeder Schritt außer dem ersten darf übersprungen
 > werden). Auf Linux/macOS statt Schritt 3: `docker compose -f docker-compose.example.yml up -d --build`. Das Tool ändert ohne dein Zutun nichts: Standard ist "nur beobachten".
+> Gibt es eine neue Version von Stackwart, erscheint ein Hinweis mit dem Knopf „Stackwart aktualisieren".
 > Wichtig: Das Tool braucht den Docker-Socket und sieht damit **alle** Container des Rechners
 > (siehe [Security](#security-please-read)). Hilfe: [Troubleshooting](#troubleshooting),
 > Kontakt: kontakt@tmh-media.info.
@@ -24,6 +25,7 @@ The dashboard is in **German**; this README is in English. A short German summar
 - [What it does - and what it does not](#what-it-does---and-what-it-does-not)
 - [Requirements](#requirements)
 - [Quick start](#quick-start-5-steps)
+- [Updating Stackwart](#updating-stackwart)
 - [Security - please read](#security-please-read)
 - [Where are my settings and data?](#where-are-my-settings-and-data)
 - [A second instance / another port](#a-second-instance--another-port)
@@ -51,7 +53,7 @@ The dashboard is in **German**; this README is in English. A short German summar
 | Docker Desktop | Reports when a newer Docker Desktop exists, with the download link and a before/during/after checklist. It does not install it (see [Docker Desktop updates](#docker-desktop-updates)). |
 
 **What it does not do:** it does not change anything on its own by default (the first-start policy is
-`monitor`); it does not update itself (the container it runs in cannot replace itself); it does not
+`monitor`); it never updates itself without your click (see [Updating Stackwart](#updating-stackwart)); it does not
 upgrade databases for you (backups of database containers are raw volume tars, see
 [Things worth knowing](#things-worth-knowing-before-pointing-it-at-a-real-stack)); and it does not
 make major version jumps without you - those are only reported.
@@ -94,9 +96,27 @@ The first start also creates the folder `config/` next to the compose file with 
 [Where are my settings and data?](#where-are-my-settings-and-data). You never *have* to edit a file:
 almost everything can be changed in the dashboard ("Expertenansicht" -> "Einstellungen").
 
-To stop it: `docker compose -f docker-compose.example.yml down` (your data stays). To update the tool
-itself: `git pull` (or unpack the newer ZIP over the old folder - your `config/` stays), then
-`start-windows.bat` or the `up -d --build` command again.
+To stop it: `docker compose -f docker-compose.example.yml down` (your data stays).
+
+## Updating Stackwart
+
+When a newer release exists, the start page says so and offers the button **"Stackwart aktualisieren"**.
+Nothing happens without that click. A short-lived helper container then downloads the release from GitHub,
+builds it and, only if the build succeeds, replaces the program files and restarts. If the new version does
+not start, the previous one is put back. Settings, backups, `.env` and `config/` stay. The page is
+unreachable for a moment and asks you to log in again afterwards.
+
+Good to know:
+
+- Only tagged releases (`vX.Y.Z`) of this repository are offered. The check asks `api.github.com`, the
+  download comes from `codeload.github.com`, and the first update also fetches the `docker:29-cli` image.
+- The update runs code from this repository with access to the Docker socket. Click only if you trust it.
+- Files that belong to the program are overwritten - keep your own changes in `config/`, `.env` or a
+  compose file of your own.
+- It needs a Docker Compose installation built from a local folder. A Git working copy is left alone: use
+  `git pull` and run `start-windows.bat` (or the `up -d --build` command) again.
+- By hand it always works: unpack the newer ZIP over the old folder, then run `start-windows.bat`. The log of
+  the last self-update is `self-update/update.log` in the data volume.
 
 ## Security - please read
 

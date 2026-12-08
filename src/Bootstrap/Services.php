@@ -41,6 +41,8 @@ use App\Registry\RegistryClient;
 use App\Restore\ContainerConfigTranslator;
 use App\Restore\RestoreService;
 use App\Schedule\Scheduler;
+use App\SelfUpdate\ReleaseSource;
+use App\SelfUpdate\SelfUpdater;
 use App\Storage\Database;
 use App\Status\StatusRepository;
 use App\Status\StatusService;
@@ -90,6 +92,7 @@ final class Services
     public readonly OllamaRegistry $ollamaRegistry;
     public readonly OllamaModelStatus $ollamaStatus;
     public readonly string $dataDir;
+    public readonly SelfUpdater $selfUpdater;
 
     public function __construct(
         public readonly Config $yamlConfig,
@@ -133,7 +136,14 @@ final class Services
         $stackBridge = new StackBridge(new DockerStackFolder($this->docker), allowed: fn (): bool => $this->settings->stackAccess());
         $this->composePlans = new ComposePlanService($this->docker, $this->updateChecker, $this->registry, $stackBridge);
         $this->composeApplier = new ComposeApplier($this->restartExecutor, $this->restore, $this->puller, dirname($dbPath) . '/compose-backups', $log, $stackBridge);
-        $this->statusService = new StatusService($this->docker, $this->updateRunner, $config, $this->statusRepository, $this->dockerDesktop, composePlans: $this->composePlans);
+        $releases = new ReleaseSource();
+        $this->selfUpdater = new SelfUpdater($this->docker, $this->puller, $releases, dirname($dbPath));
+        $this->statusService = new StatusService($this->docker, $this->updateRunner, $config, $this->statusRepository, $this->dockerDesktop, composePlans: $this->composePlans, checkToolRelease: function () use ($releases): void {
+            $latest = $releases->latest();
+            if ($latest !== null) {
+                $this->settings->setLatestToolRelease($latest);
+            }
+        });
         $this->jobStore = new UpdateJobStore(dirname($dbPath) . '/jobs');
 
         $this->timings = new TimingRepository($this->db);
@@ -183,6 +193,7 @@ final class Services
             $this->plannedRunService,
             $this->ollamaStatus,
             $this->ollamaInventory,
+            fn (): bool => $this->selfUpdater->isRunning(),
         );
     }
 

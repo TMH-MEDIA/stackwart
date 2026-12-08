@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # Network steps of the build: the two base images (Docker Hub: composer, php), composer
 # (packagist.org, GitHub archives) and apk (Alpine mirrors). The two package steps are
 # retried, because a flaky connection should not cost a whole build. If pulling a base image

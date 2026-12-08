@@ -11,6 +11,11 @@ whole machine. Treat the dashboard like an administrator account:
 - keep API keys in `secrets.env` or the container environment, never in the web UI;
 - back up the `config/` folder next to the compose file (it holds your configuration and keys).
 
+"Stackwart aktualisieren" downloads the newest tagged release of this repository, builds
+it and runs it with the same access to the Docker socket. It happens only on your click.
+Whoever can publish tags in this repository can therefore get code onto the machine of
+everyone who clicks.
+
 ## Reporting a vulnerability
 
 Please do **not** open a public issue for a security problem. Use GitHub's

@@ -397,6 +397,28 @@ function handleDismissJob(Services $services): string
     return 'Update-Lauf ausgeblendet.';
 }
 
+/** Nothing that would be cut off may be started while Stackwart replaces itself. */
+function refuseWhileSelfUpdating(Services $services): void
+{
+    if ($services->selfUpdater->isRunning()) {
+        throw new \RuntimeException('Stackwart aktualisiert sich gerade selbst - bitte warten, bis es fertig ist.');
+    }
+}
+
+function handleSelfUpdate(Services $services): string
+{
+    if ($services->jobStore->isRunning()) {
+        throw new \RuntimeException('Gerade läuft ein Update-Lauf - bitte erst danach Stackwart aktualisieren.');
+    }
+    if ($services->taskStore->isRunning(TaskKind::OLLAMA_PULL)) {
+        throw new \RuntimeException('Gerade wird ein KI-Modell geladen - bitte erst danach Stackwart aktualisieren.');
+    }
+    $version = (string) $services->settings->latestToolRelease();
+    $services->selfUpdater->start($version);
+
+    return 'Das Update auf Version ' . $version . ' läuft.';
+}
+
 function berlinTime(int $timestamp): string
 {
     return (new \DateTimeImmutable('@' . $timestamp))->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('d.m.Y H:i');
@@ -857,6 +879,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['logs'] ?? '') === '1') {
     exit;
 }
 
+// --- progress of Stackwart's own update (polled by the page, read-only) ---
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['self-update-status'])) {
+    header('Cache-Control: no-store');
+    header('Content-Type: application/json');
+    $self = $services->selfUpdater->status();
+    echo json_encode(['state' => $self['state'] ?? 'none', 'message' => $self['message'] ?? ''], JSON_THROW_ON_ERROR);
+    exit;
+}
+
 // --- progress of a background task (polled by the page, read-only) ---
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['task-status'])) {
@@ -894,7 +926,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
+        if (in_array($action, ['refresh-status', 'start-plan', 'restore', 'ollama-pull-one', 'ollama-pull-all'], true)) {
+            refuseWhileSelfUpdating($services);
+        }
+
         $message = match ($action) {
+            'self-update' => handleSelfUpdate($services),
+            'dismiss-self-update' => (static function () use ($services): string {
+                $services->selfUpdater->dismiss();
+
+                return 'Ausgeblendet.';
+            })(),
             'refresh-status' => handleRefreshStatus($services),
             'start-plan' => handleStartPlan($services, (array) ($_POST['containers'] ?? []), (string) ($_POST['when'] ?? ''), (string) ($_POST['at_time'] ?? '')),
             'cancel-plan' => handleCancelPlan($services),
@@ -1100,6 +1142,12 @@ ob_start(static function (string $html) use ($csrfToken, $settingsView): string 
 <?php if ($flash !== null): ?>
   <div class="flash <?= $flashOk ? 'flash-ok' : 'flash-error' ?>"><?= h($flash) ?></div>
 <?php endif; ?>
+
+<?php
+$selfStatus = $services->selfUpdater->status();
+$latestRelease = $services->settings->latestToolRelease();
+include __DIR__ . '/../templates/self-update.php';
+?>
 
 <?php if ($refreshTask !== null): ?>
   <?php if ($refreshRunning): ?>

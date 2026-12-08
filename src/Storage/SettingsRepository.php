@@ -232,6 +232,17 @@ final class SettingsRepository
         $this->set('backup_retention_days', (string) $days);
     }
 
+    /** The newest released version of Stackwart the last check found ("0.2.0"), or null. */
+    public function latestToolRelease(): ?string
+    {
+        return $this->get('tool_latest_release');
+    }
+
+    public function setLatestToolRelease(string $version): void
+    {
+        $this->set('tool_latest_release', $version);
+    }
+
     /**
      * The Docker Desktop version the user was last told about, so a pending
      * update is announced once and not on every daily check.
